@@ -1,4 +1,6 @@
 import { User } from "../models/users_model.js"
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
 
 export async function getUserInfo(req, res){
     try{
@@ -28,10 +30,11 @@ export async function getAllUsers(req, res){
 
 export async function createUser(req, res){
     try{
-        const {name, age, emailId} = req.body;
-        console.log(name, age, emailId);
+        const {name, age, emailId, password} = req.body;
+
+        const encryptedPassword = await bcrypt.hash(password, 10);
         
-        const user = await User.create({name, age, emailId});
+        const user = await User.create({name, age, emailId, password:encryptedPassword});
         
         return res.status(201).json({
             message: "User created successfully",
@@ -69,3 +72,53 @@ export async function deleteUser(req, res){
     }catch(error){
         console.log(error);
     }}
+
+export async function login(req, res) {
+    try {
+        const {emailId, password} = req.body;
+
+        const user = await User.findOne({emailId});
+
+        if(!user) {
+            return res.status(404).json({message: "User not found"});
+        }
+
+        const isValid = await bcrypt.compare(password, user.password);
+
+        if(!isValid) {
+            return res.status(401).json({message: "Invalid password"});
+        }
+
+        // create cookie    
+        const token = jwt.sign({userId:user._id, role:"admin"}, process.env.TOKEN_SECRET, {expiresIn: "1h"} );
+
+        return res.status(200).cookie("token", token, {
+            httpOnly:true,
+            maxAge: 60*60*1000, // 1 hour
+            sameSite:"None",
+            secure:true
+        }).json({message:"login successful"});
+    }catch(error) {
+        console.log(error);
+    }
+}
+
+export async function logout(req,res) {
+    try{
+        const userId = req.user.userId;
+
+        const user = await User.findById(userId);
+
+        if(!user) {
+            return res.status(404).json({message: "User not found"});
+        }
+
+        return res.status(200).clearCookie("token", {
+            httpOnly:true,
+            sameSite:"None",
+            secure:true
+        }).json({message:"logout successful"});
+    }catch(error){
+        console.log(error);
+    }
+}
