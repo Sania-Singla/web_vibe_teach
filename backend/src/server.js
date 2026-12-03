@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import CookieParser from "cookie-parser";
+import cors from "cors";
 
 dotenv.config();
 import express from "express";
@@ -14,6 +15,10 @@ const app = express();
 app.use(express.json()); // to send json responses 
 app.use(express.urlencoded({extended:true}));  // to get data from urls 
 app.use(CookieParser()); // to get cookies from requests
+app.use(cors({
+    origin: "http://localhost:5173",
+    credentials: true,}))
+
 await connectMongoDB();
 
 app.use("/user", user_router);

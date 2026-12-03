@@ -97,7 +97,7 @@ export async function login(req, res) {
             maxAge: 60*60*1000, // 1 hour
             sameSite:"None",
             secure:true
-        }).json({message:"login successful"});
+        }).json({message:"login successful", data:user});
     }catch(error) {
         console.log(error);
     }
